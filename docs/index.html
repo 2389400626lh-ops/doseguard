@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem('doseguard-color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>DoseGuard — Polypharmacy Interaction Detector &amp; Safe Daily Schedule Optimizer</title>
+  <meta name="description" content="Zero-login, 100% client-side medication interaction detector, therapeutic duplication checker, and conflict-free 24-hour schedule optimizer." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M32 14v36M14 32h36' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='16' r='6' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to medication planner</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <div>
+          <h1 class="brand-title">DoseGuard</h1>
+          <p class="brand-sub">Polypharmacy Interaction &amp; Safe Timing Planner · 100% Private Local Engine</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Workspace views">
+        <button type="button" class="nav-tab is-active" data-view="planner" aria-pressed="true">Safety &amp; Schedule</button>
+        <button type="button" class="nav-tab" data-view="formulary" aria-pressed="false">Clinical Formulary (20)</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="open-brief-btn" class="btn btn-primary">Export Pill-Card</button>
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost" aria-label="Toggle color theme">
+          <span id="theme-toggle-label">Theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Hero & Safety Score -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div>
+        <span class="eyebrow">GenHacks 2026 · Healthcare &amp; Environmental Track</span>
+        <h2 id="hero-heading">Catch dangerous drug combinations and build a conflict-free 24-hour pill schedule in seconds.</h2>
+        <p>
+          Over 40% of older adults take five or more medications daily, yet hidden drug-drug interactions, food triggers, and
+          absorption timing conflicts cause millions of preventable emergency visits. <strong>DoseGuard</strong> runs
+          <strong>100% in your browser</strong>—zero logins, zero patient data uploaded.
+        </p>
+      </div>
+      <div class="score-panel" aria-live="polite">
+        <div class="score-label">Regimen Safety Score</div>
+        <div id="safety-score-value" class="score-number">100</div>
+        <div id="risk-tier-badge" class="badge badge-success">LOW RISK</div>
+        <div id="score-counts" class="score-counts">0 Major · 0 Moderate · 0 Context</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: MAIN PLANNER -->
+    <section id="view-planner" class="view-panel">
+      <!-- Clinical Presets Bar -->
+      <div class="preset-bar" role="region" aria-label="Clinical test scenarios">
+        <span class="preset-title">Quick Clinical Scenarios:</span>
+        <div id="preset-buttons" class="preset-buttons"></div>
+        <button type="button" id="clear-all-btn" class="btn btn-ghost">Clear All</button>
+      </div>
+
+      <div class="planner-grid">
+        <!-- Left Column: Regimen Builder & Patient Context -->
+        <aside class="panel" aria-label="Medication selector">
+          <div class="panel-header">
+            <h3>1. Your Medication List</h3>
+            <span id="med-count-badge" class="badge badge-accent">0 selected</span>
+          </div>
+
+          <label class="search-field">
+            <span class="sr-only">Search medications by generic or brand name</span>
+            <input id="med-search-input" type="search" placeholder="Search generic, brand, or class (e.g., Advil, Statin)..." />
+          </label>
+
+          <div id="active-med-chips" class="active-chips" aria-label="Selected medications"></div>
+
+          <ul id="med-catalog-list" class="med-list" aria-label="Available medications"></ul>
+
+          <fieldset class="context-fieldset">
+            <legend>Patient &amp; Lifestyle Context</legend>
+            <label class="toggle-row">
+              <input id="ctx-alcohol" type="checkbox" />
+              <span>Regular / Occasional Alcohol</span>
+            </label>
+            <label class="toggle-row">
+              <input id="ctx-grapefruit" type="checkbox" />
+              <span>Grapefruit / Citrus Juice</span>
+            </label>
+            <label class="toggle-row">
+              <input id="ctx-renal" type="checkbox" />
+              <span>Reduced Kidney Function (eGFR &lt; 60)</span>
+            </label>
+            <label class="toggle-row">
+              <input id="ctx-age65" type="checkbox" />
+              <span>Adult Aged 65+ (AGS Beers Criteria®)</span>
+            </label>
+          </fieldset>
+        </aside>
+
+        <!-- Center Column: SVG Interaction Network & Alerts -->
+        <section class="panel" aria-labelledby="interactions-heading">
+          <div class="panel-header">
+            <h3 id="interactions-heading">2. Interaction &amp; Risk Radar</h3>
+            <span class="badge">Live Network SVG</span>
+          </div>
+
+          <div class="graph-box">
+            <svg id="interaction-svg" viewBox="0 0 600 260" role="img" aria-label="Medication interaction network graph"></svg>
+            <div class="graph-legend">
+              <span><i class="dot dot-major"></i>Major Interaction</span>
+              <span><i class="dot dot-moderate"></i>Moderate / Timing</span>
+              <span><i class="dot dot-minor"></i>Minor</span>
+            </div>
+          </div>
+
+          <div id="duplication-box" class="alert-stack" hidden></div>
+          <div id="context-alerts-box" class="alert-stack" hidden></div>
+
+          <section class="accordion" aria-labelledby="ddi-list-heading">
+            <div class="section-subhead">
+              <h4 id="ddi-list-heading">Detected Drug-Drug Interactions</h4>
+              <span id="ddi-count-badge" class="badge">0</span>
+            </div>
+            <div id="ddi-list" class="accordion-stack"></div>
+          </section>
+        </section>
+
+        <!-- Right Column: 24-Hour Conflict-Free Schedule -->
+        <aside class="panel" aria-labelledby="schedule-heading">
+          <div class="panel-header">
+            <h3 id="schedule-heading">3. Conflict-Free 24h Schedule</h3>
+            <span class="badge badge-success">Auto-Optimized</span>
+          </div>
+
+          <div id="applied-rules-box" class="rules-callout" hidden>
+            <strong>Constraint Solver Rules Applied:</strong>
+            <ul id="applied-rules-list"></ul>
+          </div>
+
+          <ol id="schedule-timeline" class="timeline"></ol>
+
+          <p class="disclaimer-note">
+            <strong>Medical Disclaimer:</strong> DoseGuard is an educational pre-check and adherence planning tool. Always confirm medication changes with a licensed physician or pharmacist.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CLINICAL FORMULARY -->
+    <section id="view-formulary" class="view-panel" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3>Built-In Clinical Formulary Reference</h3>
+            <p class="muted-note">20 high-frequency chronic and over-the-counter medications with dosing timing, food rules, and organ safety tags.</p>
+          </div>
+          <span class="badge badge-accent">100% Offline Knowledge Base</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Medication (Brands)</th>
+                <th scope="col">Drug Class</th>
+                <th scope="col">Frequency</th>
+                <th scope="col">Food &amp; Timing Guidance</th>
+                <th scope="col">Safety Flags</th>
+              </tr>
+            </thead>
+            <tbody id="formulary-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>DoseGuard · Built for <strong>GenHacks 2026</strong> by Hao Li · Zero-login, 100% client-side, MIT Licensed.</p>
+  </footer>
+
+  <!-- Native Light-Dismiss Modal Dialog for Caregiver Pill-Card Export -->
+  <dialog id="brief-dialog" class="modal-dialog" closedby="any" aria-labelledby="brief-dialog-title">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <h3 id="brief-dialog-title">Caregiver Safety Brief &amp; Daily Pill-Card</h3>
+        <button type="button" id="close-brief-btn" class="btn btn-ghost" aria-label="Close dialog">Close</button>
+      </div>
+      <p class="muted-note">Print for a refrigerator pill-card or share with your pharmacist. Generated locally—zero patient data leaves your browser.</p>
+      <pre id="brief-preview" class="brief-preview"></pre>
+      <div class="modal-actions">
+        <button type="button" id="copy-brief-btn" class="btn btn-primary">Copy Markdown</button>
+        <button type="button" id="download-md-btn" class="btn btn-secondary">Download .md</button>
+        <button type="button" id="download-json-btn" class="btn btn-subtle">Download .json</button>
+        <button type="button" id="print-brief-btn" class="btn btn-subtle">Print Schedule</button>
+        <span id="copy-status" class="muted-note" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.mjs"></script>
+</body>
+</html>
